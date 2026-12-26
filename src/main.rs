@@ -38,7 +38,7 @@ impl GitCmd for Command {
         Self::new("git")
     }
     fn run_and_log(&mut self, dirs: &AppData, repo: &str) {
-        let out = self.current_dir(dirs.repos.join(&repo)).output();
+        let out = self.current_dir(dirs.repos.join(repo)).output();
         println!(
             "{} git add code {}",
             repo,
@@ -74,7 +74,7 @@ fn main() -> io::Result<()> {
         let server = match tiny_http::Server::http("0.0.0.0:4444") {
             Ok(s) => s,
             Err(why) => {
-                eprintln!("{}", why.to_string());
+                eprintln!("{why}");
                 return Err(io::Error::last_os_error());
             }
         };
@@ -151,7 +151,7 @@ fn find_next(vault: &Path, current_note: &str) -> Response {
     };
     let default = "done!".to_string();
     let note = notes.get(next_idx).unwrap_or(&default);
-    let body = fs::read_to_string(vault.join(&note)).unwrap_or_default();
+    let body = fs::read_to_string(vault.join(note)).unwrap_or_default();
     Response::from_string(format!("{note}\n{body}"))
 }
 
@@ -173,7 +173,7 @@ fn find_prev(vault: &Path, current_note: &str) -> Response {
     } else {
         &default
     };
-    let body = fs::read_to_string(vault.join(&note)).unwrap_or_default();
+    let body = fs::read_to_string(vault.join(note)).unwrap_or_default();
     Response::from_string(format!("{note}\n{body}"))
 }
 
@@ -202,7 +202,7 @@ fn handle_git(dirs: &AppData, params: &str, message: &str) -> Response {
     Command::git()
         .arg("commit")
         .arg("-m")
-        .arg(&message)
+        .arg(message)
         .run_and_log(dirs, &repo);
     Command::git().arg("push").run_and_log(dirs, &repo);
 
@@ -244,10 +244,7 @@ fn append(vault: &Path, path: &str, added: &str) -> Response {
         .map(ToString::to_string)
         .collect();
     let len = lines.len();
-    match lines.get_mut(len - 2) {
-        Some(line) => line.push_str(&added),
-        None => (),
-    }
+    if let Some(line) = lines.get_mut(len - 2) { line.push_str(added) }
     lines.pop();
 
     let _ = fs::write(&path, lines.join("\n"));
@@ -300,7 +297,6 @@ fn sorted_note_names(vault: &Path) -> Vec<String> {
                     .unwrap_or_else(|| OsStr::new(""))
                     .to_str()
                     .unwrap_or_default()
-                    .to_string()
             )
         })
         .filter(|date| date < &now)
