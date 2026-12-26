@@ -4,6 +4,7 @@ use std::{
     ffi::OsStr,
     fs::{self, File},
     io::{self, Cursor, Read},
+    os::unix::process::ExitStatusExt,
     path::{Path, PathBuf},
     process::Command,
     thread,
@@ -27,20 +28,47 @@ impl HttpThings for Response {
     }
 }
 
+trait GitCmd {
+    fn git() -> Self;
+    fn run_and_log(&mut self, dirs: &AppData, repo: &str);
+}
+
+impl GitCmd for Command {
+    fn git() -> Self {
+        Command::new("git")
+    }
+    fn run_and_log(&mut self, dirs: &AppData, repo: &str) {
+        let out = self.current_dir(dirs.repos.join(&repo)).output();
+        println!(
+            "{} git add code {}",
+            repo,
+            match out {
+                Ok(e) => e.status.into_raw(),
+                Err(_) => 1,
+            }
+        );
+    }
+}
+
 struct AppData {
     vault: PathBuf,
     repos: PathBuf,
 }
 
 fn main() -> io::Result<()> {
-    let home = env::home_dir().ok_or(io::Error::new(
-        io::ErrorKind::NotFound,
-        "Can't access the user's home directory",
-    ))?;
+    let home = env::home_dir().ok_or_else(|| {
+        io::Error::new(
+            io::ErrorKind::NotFound,
+            "Can't access the user's home directory",
+        )
+    })?;
     let dirs = AppData {
         vault: home.join("zip"),
         repos: home.join("repos"),
     };
+    if fs::exists(&dirs.vault).is_ok_and(|v| !v) {
+        fs::create_dir(&dirs.vault)?;
+    }
 
     let server = thread::spawn(move || -> io::Result<()> {
         let server = match tiny_http::Server::http("0.0.0.0:4444") {
@@ -67,32 +95,25 @@ fn main() -> io::Result<()> {
 }
 
 fn handle(req: &mut Request, dirs: &AppData) -> Response {
-    if fs::exists(&dirs.vault).is_ok_and(|v| !v) {
-        fs::create_dir(&dirs.vault).unwrap();
-    }
-
     let method = req.method();
     let url = req.url();
-    let (path, params) = match url.split_once("?") {
+    let (path, params) = match url.split_once('?') {
         Some((path, params)) => (path, params),
         None => (url, ""),
     };
 
     match (method, path) {
-        (Method::Get, "/") => {
-            let mut res = Response::from_string(include_str!("index.html"));
-            res.add_header(Header::from_bytes("Content-Type", "text/html").unwrap());
-            res
-        }
+        (Method::Get, "/") => Response::from_string(include_str!("index.html"))
+            .hopefully_add_header("Content-Type", "text/html"),
         (Method::Get, "/next") => {
             let notes = sorted_note_names(&dirs.vault);
 
-            let current = match notes.iter().enumerate().find(|(_, name)| *name == params) {
-                Some((idx, _)) => idx as i64,
-                None => -1,
+            let next_idx = match notes.iter().enumerate().find(|(_, name)| *name == params) {
+                Some((idx, _)) => idx + 1,
+                None => 0,
             };
             let default = "done!".to_string();
-            let note = notes.get((current + 1) as usize).unwrap_or(&default);
+            let note = notes.get(next_idx).unwrap_or(&default);
             let body = fs::read_to_string(&dirs.vault.join(&note)).unwrap_or_default();
             Response::from_string(format!("{note}\n{body}"))
         }
@@ -118,7 +139,7 @@ fn handle(req: &mut Request, dirs: &AppData) -> Response {
             Response::from_string(format!("{note}\n{body}"))
         }
         (Method::Post, "/git") => {
-            let Some((repo, file)) = params.split_once("=") else {
+            let Some((repo, file)) = params.split_once('=') else {
                 return Response::from_string("ERR").with_status_code(400);
             };
             let repo = repo.to_string();
@@ -126,11 +147,11 @@ fn handle(req: &mut Request, dirs: &AppData) -> Response {
             let file = file
                 .to_string()
                 .replace(&repo, "")
-                .replace("-", " ")
+                .replace('-', " ")
                 .replace("  ", "")
                 .replace(" .", ".")
                 .trim()
-                .replace(" ", "-");
+                .replace(' ', "-");
 
             let mut message = String::new();
             let _ = req.as_reader().read_to_string(&mut message);
@@ -138,26 +159,16 @@ fn handle(req: &mut Request, dirs: &AppData) -> Response {
             let contents = fs::read_to_string(dirs.vault.join(&file_src)).unwrap_or_default();
             let _ = fs::write(dirs.repos.join(&repo).join(&file), contents);
 
-            let out = Command::new("git")
-                .current_dir(dirs.repos.join(&repo))
+            Command::git()
                 .arg("add")
                 .arg(&file)
-                .output();
-            println!("{} git add code {}", &repo, out.unwrap().status);
-
-            let out = Command::new("git")
-                .current_dir(dirs.repos.join(&repo))
+                .run_and_log(dirs, &repo);
+            Command::git()
                 .arg("commit")
                 .arg("-m")
                 .arg(&message)
-                .output();
-            println!("{} git commit code {}", &repo, out.unwrap().status);
-
-            let out = Command::new("git")
-                .current_dir(dirs.repos.join(&repo))
-                .arg("push")
-                .output();
-            println!("{} git push code {}", &repo, out.unwrap().status);
+                .run_and_log(dirs, &repo);
+            Command::git().arg("push").run_and_log(dirs, &repo);
 
             Response::from_string("GIT OK")
         }

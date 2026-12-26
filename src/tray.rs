@@ -1,7 +1,5 @@
 use ldtray::{Event, Icon, Tray, TrayConfig};
 
-// Temporary, taken from the examples
-#[allow(arithmetic_side_effects)]
 fn icon() -> ldtray::Result<Icon> {
     let side: u32 = 16;
     let edge = 5;
