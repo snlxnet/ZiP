@@ -108,98 +108,107 @@ fn handle(req: &mut Request, dirs: &AppData) -> Response {
     match (method, path) {
         (Method::Get, "/") => Response::from_string(include_str!("index.html"))
             .hopefully_add_header("Content-Type", "text/html"),
-        (Method::Get, "/next") => {
-            let notes = sorted_note_names(&dirs.vault);
+        (Method::Get, "/next") => find_next(&dirs.vault, params),
+        (Method::Get, "/prev") => find_prev(&dirs.vault, params),
+        (Method::Post, "/git") => handle_git(dirs, params, &body),
+        (Method::Get, path) => read(&dirs.vault, path),
+        (Method::Put, path) => write(&dirs.vault, path, &body),
+        (Method::Post, path) => append(&dirs.vault, path, &body),
+        _ => Response::from_string("Unsupported operation").with_status_code(400),
+    }
+}
 
-            let next_idx = match notes.iter().enumerate().find(|(_, name)| *name == params) {
-                Some((idx, _)) => idx + 1,
-                None => 0,
-            };
-            let default = "done!".to_string();
-            let note = notes.get(next_idx).unwrap_or(&default);
-            let body = fs::read_to_string(&dirs.vault.join(&note)).unwrap_or_default();
-            Response::from_string(format!("{note}\n{body}"))
-        }
-        (Method::Get, "/prev") => {
-            let notes = sorted_note_names(&dirs.vault);
+fn find_next(vault: &Path, current_note: &str) -> Response {
+    let notes = sorted_note_names(vault);
 
-            let current = match notes
-                .iter()
-                .enumerate()
-                .rev()
-                .find(|(_, name)| *name == params)
-            {
-                Some((idx, _)) => idx,
-                None => notes.len(),
-            };
-            let default = "done!".to_string();
-            let note = if current > 0 {
-                notes.get(current - 1).unwrap_or(&default)
-            } else {
-                &default
-            };
-            let body = fs::read_to_string(dirs.vault.join(&note)).unwrap_or_default();
-            Response::from_string(format!("{note}\n{body}"))
-        }
-        (Method::Post, "/git") => {
-            let Some((repo, file)) = params.split_once('=') else {
-                return Response::from_string("ERR").with_status_code(400);
-            };
-            let repo = repo.to_string();
-            let file_src = file.to_string();
-            let file = file
-                .to_string()
-                .replace(&repo, "")
-                .replace('-', " ")
-                .replace("  ", "")
-                .replace(" .", ".")
-                .trim()
-                .replace(' ', "-");
+    let next_idx = match notes
+        .iter()
+        .enumerate()
+        .find(|(_, name)| *name == current_note)
+    {
+        Some((idx, _)) => idx + 1,
+        None => 0,
+    };
+    let default = "done!".to_string();
+    let note = notes.get(next_idx).unwrap_or(&default);
+    let body = fs::read_to_string(vault.join(&note)).unwrap_or_default();
+    Response::from_string(format!("{note}\n{body}"))
+}
 
-            let mut message = String::new();
-            let _ = req.as_reader().read_to_string(&mut message);
+fn find_prev(vault: &Path, current_note: &str) -> Response {
+    let notes = sorted_note_names(vault);
 
-            let contents = fs::read_to_string(dirs.vault.join(&file_src)).unwrap_or_default();
-            let _ = fs::write(dirs.repos.join(&repo).join(&file), contents);
+    let current_idx = match notes
+        .iter()
+        .enumerate()
+        .rev()
+        .find(|(_, name)| *name == current_note)
+    {
+        Some((idx, _)) => idx,
+        None => notes.len(),
+    };
+    let default = "done!".to_string();
+    let note = if current_idx > 0 {
+        notes.get(current_idx - 1).unwrap_or(&default)
+    } else {
+        &default
+    };
+    let body = fs::read_to_string(vault.join(&note)).unwrap_or_default();
+    Response::from_string(format!("{note}\n{body}"))
+}
 
-            Command::git()
-                .arg("add")
-                .arg(&file)
-                .run_and_log(dirs, &repo);
-            Command::git()
-                .arg("commit")
-                .arg("-m")
-                .arg(&message)
-                .run_and_log(dirs, &repo);
-            Command::git().arg("push").run_and_log(dirs, &repo);
+fn handle_git(dirs: &AppData, params: &str, message: &str) -> Response {
+    let Some((repo, file)) = params.split_once('=') else {
+        return Response::from_string("ERR").with_status_code(400);
+    };
+    let repo = repo.to_string();
+    let file_src = file.to_string();
+    let file = file
+        .to_string()
+        .replace(&repo, "")
+        .replace('-', " ")
+        .replace("  ", "")
+        .replace(" .", ".")
+        .trim()
+        .replace(' ', "-");
 
-            Response::from_string("GIT OK")
-        }
-        (Method::Get, path) => {
-            let path = Path::new(&dirs.vault).join(&path[1..]);
-            match File::open(&path) {
-                Ok(mut file) => {
-                    let mut buf = Vec::new();
-                    match file.read_to_end(&mut buf) {
-                        Ok(_) => Response::from_data(buf)
-                            .hopefully_add_header("Content-Type", get_content_type(&path)),
-                        Err(e) => Response::from_string(e.to_string()).with_status_code(500),
-                    }
-                }
-                Err(e) => Response::from_string(e.to_string()).with_status_code(404),
-            }
-        }
-        (Method::Put, path) => {
-            let path = Path::new(&dirs.vault).join(&path[1..]);
+    let contents = fs::read_to_string(dirs.vault.join(&file_src)).unwrap_or_default();
+    let _ = fs::write(dirs.repos.join(&repo).join(&file), contents);
+
+    Command::git()
+        .arg("add")
+        .arg(&file)
+        .run_and_log(dirs, &repo);
+    Command::git()
+        .arg("commit")
+        .arg("-m")
+        .arg(&message)
+        .run_and_log(dirs, &repo);
+    Command::git().arg("push").run_and_log(dirs, &repo);
+
+    Response::from_string("GIT OK")
+}
+
+fn read(vault: &Path, path: &str) -> Response {
+    let path = Path::new(vault).join(&path[1..]);
+    match File::open(&path) {
+        Ok(mut file) => {
             let mut buf = Vec::new();
-            let _ = req.as_reader().read_to_end(&mut buf);
-            match fs::write(path, buf) {
-                Ok(()) => Response::from_string("OK"),
+            match file.read_to_end(&mut buf) {
+                Ok(_) => Response::from_data(buf)
+                    .hopefully_add_header("Content-Type", get_content_type(&path)),
                 Err(e) => Response::from_string(e.to_string()).with_status_code(500),
             }
         }
-        (Method::Post, path) => append(&dirs.vault, path, &body),
-        _ => Response::from_string("Unsupported operation").with_status_code(400),
+        Err(e) => Response::from_string(e.to_string()).with_status_code(404),
+    }
+}
+
+fn write(vault: &Path, path: &str, body: &str) -> Response {
+    let path = Path::new(vault).join(&path[1..]);
+    match fs::write(path, body) {
+        Ok(()) => Response::from_string("OK"),
+        Err(e) => Response::from_string(e.to_string()).with_status_code(500),
     }
 }
 
