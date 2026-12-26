@@ -95,6 +95,9 @@ fn main() -> io::Result<()> {
 }
 
 fn handle(req: &mut Request, dirs: &AppData) -> Response {
+    let mut body = String::new();
+    let _ = req.as_reader().read_to_string(&mut body);
+
     let method = req.method();
     let url = req.url();
     let (path, params) = match url.split_once('?') {
@@ -195,31 +198,31 @@ fn handle(req: &mut Request, dirs: &AppData) -> Response {
                 Err(e) => Response::from_string(e.to_string()).with_status_code(500),
             }
         }
-        (Method::Post, path) => {
-            let path = Path::new(&dirs.vault).join(&path[1..]);
-            let mut added = String::new();
-            let _ = req.as_reader().read_to_string(&mut added);
-            if fs::exists(&path).is_ok_and(|v| !v) {
-                let _ = File::create_new(&path);
-            }
-
-            let mut lines: Vec<_> = fs::read_to_string(&path)
-                .unwrap_or_default()
-                .lines()
-                .map(ToString::to_string)
-                .collect();
-            let len = lines.len();
-            match lines.get_mut(len - 2) {
-                Some(line) => line.push_str(&added),
-                None => (),
-            }
-            lines.pop();
-
-            let _ = fs::write(&path, lines.join("\n"));
-            Response::from_string("OK")
-        }
+        (Method::Post, path) => append(&dirs.vault, path, &body),
         _ => Response::from_string("Unsupported operation").with_status_code(400),
     }
+}
+
+fn append(vault: &Path, path: &str, added: &str) -> Response {
+    let path = Path::new(vault).join(&path[1..]);
+    if fs::exists(&path).is_ok_and(|v| !v) {
+        let _ = File::create_new(&path);
+    }
+
+    let mut lines: Vec<_> = fs::read_to_string(&path)
+        .unwrap_or_default()
+        .lines()
+        .map(ToString::to_string)
+        .collect();
+    let len = lines.len();
+    match lines.get_mut(len - 2) {
+        Some(line) => line.push_str(&added),
+        None => (),
+    }
+    lines.pop();
+
+    let _ = fs::write(&path, lines.join("\n"));
+    Response::from_string("OK")
 }
 
 fn get_content_type(path: &Path) -> &'static str {
