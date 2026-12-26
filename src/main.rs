@@ -81,7 +81,26 @@ fn main() -> io::Result<()> {
 
         loop {
             let Ok(mut req) = server.recv() else { continue };
-            let res = handle(&mut req, &dirs).hopefully_add_header("Cache-Control", "no-cache");
+
+            let ReqData {
+                method,
+                path,
+                params,
+                body,
+            } = read_req(&mut req);
+
+            let res = match (method, path.as_str()) {
+                (Method::Get, "/") => Response::from_string(include_str!("index.html"))
+                    .hopefully_add_header("Content-Type", "text/html"),
+                (Method::Get, "/next") => find_next(&dirs.vault, &params),
+                (Method::Get, "/prev") => find_prev(&dirs.vault, &params),
+                (Method::Post, "/git") => handle_git(&dirs, &params, &body),
+                (Method::Get, path) => read(&dirs.vault, path),
+                (Method::Put, path) => write(&dirs.vault, path, &body),
+                (Method::Post, path) => append(&dirs.vault, path, &body),
+                _ => Response::from_string("Unsupported operation").with_status_code(400),
+            }
+            .hopefully_add_header("Cache-Control", "no-cache");
             let _ = req.respond(res);
         }
     });
@@ -94,27 +113,28 @@ fn main() -> io::Result<()> {
     }
 }
 
-fn handle(req: &mut Request, dirs: &AppData) -> Response {
+struct ReqData {
+    method: Method,
+    path: String,
+    params: String,
+    body: String,
+}
+fn read_req(req: &mut Request) -> ReqData {
     let mut body = String::new();
     let _ = req.as_reader().read_to_string(&mut body);
 
-    let method = req.method();
+    let method = req.method().to_owned();
     let url = req.url();
     let (path, params) = match url.split_once('?') {
         Some((path, params)) => (path, params),
         None => (url, ""),
     };
 
-    match (method, path) {
-        (Method::Get, "/") => Response::from_string(include_str!("index.html"))
-            .hopefully_add_header("Content-Type", "text/html"),
-        (Method::Get, "/next") => find_next(&dirs.vault, params),
-        (Method::Get, "/prev") => find_prev(&dirs.vault, params),
-        (Method::Post, "/git") => handle_git(dirs, params, &body),
-        (Method::Get, path) => read(&dirs.vault, path),
-        (Method::Put, path) => write(&dirs.vault, path, &body),
-        (Method::Post, path) => append(&dirs.vault, path, &body),
-        _ => Response::from_string("Unsupported operation").with_status_code(400),
+    ReqData {
+        method,
+        path: path.to_string(),
+        params: params.to_string(),
+        body,
     }
 }
 
