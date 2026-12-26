@@ -1,4 +1,4 @@
-![zip - my notes app](card.svg)
+<img src="card.svg" alt="zip - snlx.net's notes app" style="width: 100%">
 
 Status: tweaking the ux a bit
 
