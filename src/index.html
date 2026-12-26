@@ -172,7 +172,8 @@
       const repo = $("repo").value
       const message = $("message").value
       const file = $("filename").value
-      _("POST", `/git?${repo}=${file}`, message)
+      await _("POST", `/git?${repo}=${file}`, message)
+      $("message").value = ""
     }
 
     $("date").onchange = () => $("body").oninput(DISABLE_TIMEOUT)
