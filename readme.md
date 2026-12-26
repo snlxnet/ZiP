@@ -1,6 +1,6 @@
-> zip - my notes app
+![zip - my notes app](card.svg)
 
-Status: making it uncrashable
+Status: tweaking the ux a bit
 
 Deadline: 2026-12-27
 

@@ -92,6 +92,8 @@ fn main() -> io::Result<()> {
             let res = match (method, path.as_str()) {
                 (Method::Get, "/") => Response::from_string(include_str!("index.html"))
                     .hopefully_add_header("Content-Type", "text/html"),
+                (Method::Get, "/favicon.svg") => Response::from_string(include_str!("icon.svg"))
+                    .hopefully_add_header("Content-Type", "image/svg+xml"),
                 (Method::Get, "/next") => find_next(&dirs.vault, &params),
                 (Method::Get, "/prev") => find_prev(&dirs.vault, &params),
                 (Method::Post, "/git") => handle_git(&dirs, &params, &body),
@@ -244,7 +246,9 @@ fn append(vault: &Path, path: &str, added: &str) -> Response {
         .map(ToString::to_string)
         .collect();
     let len = lines.len();
-    if let Some(line) = lines.get_mut(len - 2) { line.push_str(added) }
+    if let Some(line) = lines.get_mut(len - 2) {
+        line.push_str(added)
+    }
     lines.pop();
 
     let _ = fs::write(&path, lines.join("\n"));

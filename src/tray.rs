@@ -8,11 +8,11 @@ fn icon() -> ldtray::Result<Icon> {
     for i in 0..side {
         for j in 0..side {
             let color = if i + j < edge || i + j > side * 2 - edge - 1 {
-                &[0, 0, 0, 0]
+                &[46, 45, 57, 255]
             } else if i + j < offset || i + j > side * 2 - offset - 1 {
                 &[168, 165, 255, 255]
             } else {
-                &[0, 0, 0, 0]
+                &[46, 45, 57, 255]
             };
             rgba.extend_from_slice(color);
         }
