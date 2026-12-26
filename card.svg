@@ -16,8 +16,8 @@
    xmlns:svg="http://www.w3.org/2000/svg"><sodipodi:namedview
      inkscape:document-units="mm"
      inkscape:zoom="1"
-     inkscape:cx="175"
-     inkscape:cy="180.5"
+     inkscape:cx="155.5"
+     inkscape:cy="85.5"
      id="namedview1"
      pagecolor="#ffffff"
      bordercolor="#000000"
@@ -37,7 +37,7 @@
      inkscape:label="Layer 1"
      inkscape:groupmode="layer"
      id="layer1"><rect
-       style="fill:#121212;fill-opacity:1;stroke-width:0.499999;stroke-linecap:round;stroke-linejoin:bevel"
+       style="fill:#2e2d39;fill-opacity:1;stroke-width:0.499999;stroke-linecap:round;stroke-linejoin:bevel"
        id="rect3"
        width="85"
        height="54.999996"
