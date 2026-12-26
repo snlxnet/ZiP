@@ -4,7 +4,7 @@ use std::{
     ffi::OsStr,
     fs::{self, File},
     io::{self, Cursor, Read},
-    path::Path,
+    path::{Path, PathBuf},
     process::Command,
     thread,
 };
@@ -27,8 +27,22 @@ impl HttpThings for Response {
     }
 }
 
+struct AppData {
+    vault: PathBuf,
+    repos: PathBuf,
+}
+
 fn main() -> io::Result<()> {
-    let server = thread::spawn(|| -> io::Result<()> {
+    let home = env::home_dir().ok_or(io::Error::new(
+        io::ErrorKind::NotFound,
+        "Can't access the user's home directory",
+    ))?;
+    let dirs = AppData {
+        vault: home.join("zip"),
+        repos: home.join("repos"),
+    };
+
+    let server = thread::spawn(move || -> io::Result<()> {
         let server = match tiny_http::Server::http("0.0.0.0:4444") {
             Ok(s) => s,
             Err(why) => {
@@ -39,7 +53,7 @@ fn main() -> io::Result<()> {
 
         loop {
             let Ok(mut req) = server.recv() else { continue };
-            let res = handle(&mut req).hopefully_add_header("Cache-Control", "no-cache");
+            let res = handle(&mut req, &dirs).hopefully_add_header("Cache-Control", "no-cache");
             let _ = req.respond(res);
         }
     });
@@ -52,13 +66,9 @@ fn main() -> io::Result<()> {
     }
 }
 
-fn handle(req: &mut Request) -> Response {
-    let home = env::home_dir().unwrap();
-    let vault = home.join("zip");
-    let repos = home.join("repos");
-
-    if fs::exists(&vault).is_ok_and(|v| !v) {
-        fs::create_dir(&vault).unwrap();
+fn handle(req: &mut Request, dirs: &AppData) -> Response {
+    if fs::exists(&dirs.vault).is_ok_and(|v| !v) {
+        fs::create_dir(&dirs.vault).unwrap();
     }
 
     let method = req.method();
@@ -75,7 +85,7 @@ fn handle(req: &mut Request) -> Response {
             res
         }
         (Method::Get, "/next") => {
-            let notes = sorted_note_names(&vault);
+            let notes = sorted_note_names(&dirs.vault);
 
             let current = match notes.iter().enumerate().find(|(_, name)| *name == params) {
                 Some((idx, _)) => idx as i64,
@@ -83,11 +93,11 @@ fn handle(req: &mut Request) -> Response {
             };
             let default = "done!".to_string();
             let note = notes.get((current + 1) as usize).unwrap_or(&default);
-            let body = fs::read_to_string(vault.join(&note)).unwrap_or_default();
+            let body = fs::read_to_string(&dirs.vault.join(&note)).unwrap_or_default();
             Response::from_string(format!("{note}\n{body}"))
         }
         (Method::Get, "/prev") => {
-            let notes = sorted_note_names(&vault);
+            let notes = sorted_note_names(&dirs.vault);
 
             let current = match notes
                 .iter()
@@ -104,7 +114,7 @@ fn handle(req: &mut Request) -> Response {
             } else {
                 &default
             };
-            let body = fs::read_to_string(vault.join(&note)).unwrap_or_default();
+            let body = fs::read_to_string(dirs.vault.join(&note)).unwrap_or_default();
             Response::from_string(format!("{note}\n{body}"))
         }
         (Method::Post, "/git") => {
@@ -125,18 +135,18 @@ fn handle(req: &mut Request) -> Response {
             let mut message = String::new();
             let _ = req.as_reader().read_to_string(&mut message);
 
-            let contents = fs::read_to_string(vault.join(&file_src)).unwrap_or_default();
-            let _ = fs::write(repos.join(&repo).join(&file), contents);
+            let contents = fs::read_to_string(dirs.vault.join(&file_src)).unwrap_or_default();
+            let _ = fs::write(dirs.repos.join(&repo).join(&file), contents);
 
             let out = Command::new("git")
-                .current_dir(repos.join(&repo))
+                .current_dir(dirs.repos.join(&repo))
                 .arg("add")
                 .arg(&file)
                 .output();
             println!("{} git add code {}", &repo, out.unwrap().status);
 
             let out = Command::new("git")
-                .current_dir(repos.join(&repo))
+                .current_dir(dirs.repos.join(&repo))
                 .arg("commit")
                 .arg("-m")
                 .arg(&message)
@@ -144,7 +154,7 @@ fn handle(req: &mut Request) -> Response {
             println!("{} git commit code {}", &repo, out.unwrap().status);
 
             let out = Command::new("git")
-                .current_dir(repos.join(&repo))
+                .current_dir(dirs.repos.join(&repo))
                 .arg("push")
                 .output();
             println!("{} git push code {}", &repo, out.unwrap().status);
@@ -152,7 +162,7 @@ fn handle(req: &mut Request) -> Response {
             Response::from_string("GIT OK")
         }
         (Method::Get, path) => {
-            let path = Path::new(&vault).join(&path[1..]);
+            let path = Path::new(&dirs.vault).join(&path[1..]);
             match File::open(&path) {
                 Ok(mut file) => {
                     let mut buf = Vec::new();
@@ -165,14 +175,14 @@ fn handle(req: &mut Request) -> Response {
             }
         }
         (Method::Put, path) => {
-            let path = Path::new(&vault).join(&path[1..]);
+            let path = Path::new(&dirs.vault).join(&path[1..]);
             let mut buf = Vec::new();
             let _ = req.as_reader().read_to_end(&mut buf);
             fs::write(path, buf).unwrap();
             Response::from_string("OK")
         }
         (Method::Post, path) => {
-            let path = Path::new(&vault).join(&path[1..]);
+            let path = Path::new(&dirs.vault).join(&path[1..]);
             let mut added = String::new();
             let _ = req.as_reader().read_to_string(&mut added);
             if fs::exists(&path).is_ok_and(|v| !v) {
