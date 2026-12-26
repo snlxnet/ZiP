@@ -3,37 +3,56 @@ use std::{
     env,
     ffi::OsStr,
     fs::{self, File},
-    io::{Cursor, Read},
+    io::{self, Cursor, Read},
     path::Path,
     process::Command,
     thread,
 };
-use tiny_http::{Header, Method, Request, Response};
+use tiny_http::{Header, Method, Request};
 
 mod tray;
 
-fn main() {
-    let server = thread::spawn(|| {
-        let server = tiny_http::Server::http("0.0.0.0:4444").unwrap();
+type Response = tiny_http::Response<Cursor<Vec<u8>>>;
+
+trait HttpThings {
+    fn hopefully_add_header(self, header: &str, value: &str) -> Self;
+}
+
+impl HttpThings for Response {
+    fn hopefully_add_header(self, header: &str, value: &str) -> Self {
+        match Header::from_bytes(header, value) {
+            Ok(header) => self.with_header(header),
+            Err(()) => self,
+        }
+    }
+}
+
+fn main() -> io::Result<()> {
+    let server = thread::spawn(|| -> io::Result<()> {
+        let server = match tiny_http::Server::http("0.0.0.0:4444") {
+            Ok(s) => s,
+            Err(why) => {
+                eprintln!("{}", why.to_string());
+                return Err(io::Error::last_os_error());
+            }
+        };
 
         loop {
-            let mut req = server.recv().unwrap();
-            let res = respond(&mut req)
-                .with_header(Header::from_bytes("Cache-Control", "no-cache").unwrap());
+            let Ok(mut req) = server.recv() else { continue };
+            let res = handle(&mut req).hopefully_add_header("Cache-Control", "no-cache");
             let _ = req.respond(res);
         }
     });
 
-    match try_tray() {
-        Ok(()) => (),
-        Err(()) => {
-            println!("No system tray, running in foreground");
-            server.join().unwrap();
-        }
-    };
+    if try_tray() == Ok(()) {
+        Ok(())
+    } else {
+        println!("No system tray, running in foreground");
+        server.join().unwrap_or(Ok(()))
+    }
 }
 
-fn respond(req: &mut Request) -> Response<Cursor<Vec<u8>>> {
+fn handle(req: &mut Request) -> Response {
     let home = env::home_dir().unwrap();
     let vault = home.join("zip");
     let repos = home.join("repos");
