@@ -28,6 +28,26 @@
       gap: 0.4em;
       max-width: 80ch;
       margin: auto;
+      transition: 0.3s;
+      overflow: hidden;
+    }
+
+    body:has(textarea:focus) {
+      textarea {
+        height: calc(100dvh - 4em);
+        transform: translateY(-2em);
+      }
+      div, form:not(#commit) {
+        position: absolute;
+        min-height: 0;
+        height: 0;
+        opacity: 0;
+        pointer-events: none;
+      }
+      #commit {
+        transform: translateY(2em);
+        pointer-events: none;
+      }
     }
 
     button, input, textarea {
@@ -53,6 +73,9 @@
       width: 100%;
       display: flex;
       gap: 0.4em;
+    }
+    textarea, #commit {
+      transition: 0.3s;
     }
 
     input:not(#repo), .days button {
@@ -166,7 +189,6 @@
       const updated = original.setDate(original.getDate() + days)
       $("date").value = new Date(updated).toLocaleDateString('en-CA')
       $("date").onchange()
-      focus()
     }
 
     async function nav(dir) {
@@ -174,7 +196,6 @@
       const linebreak = res.indexOf("\n")
       $("filename").value = res.slice(0, linebreak)
       $("body").value = parse(res.slice(linebreak + 1))
-      focus()
     }
 
     function parse(body) {

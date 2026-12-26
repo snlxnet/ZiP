@@ -1,6 +1,6 @@
 <img src="card.svg" alt="zip - snlx.net's notes app" style="width: 100%">
 
-Status: tweaking the ux a bit
+Status: project done, need to write description
 
 Deadline: 2026-12-27
 
