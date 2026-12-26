@@ -35,7 +35,7 @@ trait GitCmd {
 
 impl GitCmd for Command {
     fn git() -> Self {
-        Command::new("git")
+        Self::new("git")
     }
     fn run_and_log(&mut self, dirs: &AppData, repo: &str) {
         let out = self.current_dir(dirs.repos.join(&repo)).output();
@@ -177,10 +177,11 @@ fn handle(req: &mut Request, dirs: &AppData) -> Response {
             match File::open(&path) {
                 Ok(mut file) => {
                     let mut buf = Vec::new();
-                    file.read_to_end(&mut buf).unwrap();
-                    Response::from_data(buf).with_header(
-                        Header::from_bytes("Content-Type", get_content_type(&path)).unwrap(),
-                    )
+                    match file.read_to_end(&mut buf) {
+                        Ok(_) => Response::from_data(buf)
+                            .hopefully_add_header("Content-Type", get_content_type(&path)),
+                        Err(e) => Response::from_string(e.to_string()).with_status_code(500),
+                    }
                 }
                 Err(e) => Response::from_string(e.to_string()).with_status_code(404),
             }
@@ -189,8 +190,10 @@ fn handle(req: &mut Request, dirs: &AppData) -> Response {
             let path = Path::new(&dirs.vault).join(&path[1..]);
             let mut buf = Vec::new();
             let _ = req.as_reader().read_to_end(&mut buf);
-            fs::write(path, buf).unwrap();
-            Response::from_string("OK")
+            match fs::write(path, buf) {
+                Ok(()) => Response::from_string("OK"),
+                Err(e) => Response::from_string(e.to_string()).with_status_code(500),
+            }
         }
         (Method::Post, path) => {
             let path = Path::new(&dirs.vault).join(&path[1..]);
@@ -203,7 +206,7 @@ fn handle(req: &mut Request, dirs: &AppData) -> Response {
             let mut lines: Vec<_> = fs::read_to_string(&path)
                 .unwrap_or_default()
                 .lines()
-                .map(|l| l.to_string())
+                .map(ToString::to_string)
                 .collect();
             let len = lines.len();
             match lines.get_mut(len - 2) {
@@ -220,12 +223,12 @@ fn handle(req: &mut Request, dirs: &AppData) -> Response {
 }
 
 fn get_content_type(path: &Path) -> &'static str {
-    let extension = match path.extension() {
-        None => return "text/plain",
-        Some(e) => e,
-    };
-
-    match extension.to_str().unwrap() {
+    match path
+        .extension()
+        .unwrap_or_default()
+        .to_str()
+        .unwrap_or_default()
+    {
         "svg" => "image/svg+xml",
         "pdf" => "application/pdf",
         "html" => "text/html",
@@ -236,13 +239,16 @@ fn get_content_type(path: &Path) -> &'static str {
 fn sorted_note_names(vault: &Path) -> Vec<String> {
     let now = chrono::Local::now()
         .checked_add_days(chrono::Days::new(1))
-        .unwrap()
+        .unwrap_or_default() // yep
         .to_rfc3339();
-    let (now, _time) = now.split_once("T").unwrap();
+    let (now, _time) = now.split_once('T').unwrap_or(("1970-01-01", "")); // yep x2
     let now = now.to_string();
 
-    let notes: Vec<_> = fs::read_dir(vault)
-        .unwrap()
+    let Ok(notes) = fs::read_dir(vault) else {
+        return Vec::new();
+    };
+
+    let notes: Vec<_> = notes
         .flatten()
         .map(|entry| entry.path())
         .filter(|path| !path.is_dir())
@@ -259,7 +265,7 @@ fn sorted_note_names(vault: &Path) -> Vec<String> {
                 "{}-{}",
                 date,
                 path.file_name()
-                    .unwrap_or(OsStr::new(""))
+                    .unwrap_or_else(|| OsStr::new(""))
                     .to_str()
                     .unwrap_or_default()
                     .to_string()
