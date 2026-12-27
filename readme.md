@@ -1,4 +1,4 @@
-![zip - snlx.net's notes app](card.svg)
+<img alt="zip - snlx.net's notes app" src="card.svg" style="text-align: center; margin: auto;">
 
 Status: project done, need to write description
 
@@ -16,7 +16,7 @@ The top bar is for copying the notes to external repos. You enter the repo name 
 
 ## Installation & Autostart
 
-MacOS: download the app, unzip it, go to System Settings ->  Login items & Extensions -> Add.
+MacOS: download the app, unzip it, go to System Settings ->  Login items & Extensions -> Add. Then ideally privacy & security -> full disk access and allow.
 
 Windows: download the app, start it and allow execution. Press `Win+R`, type `shell:startup` and hit enter. Move the downloaded app into the folder that opened.
 

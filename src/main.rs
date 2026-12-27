@@ -207,6 +207,7 @@ fn handle_git(dirs: &AppData, params: &str, message: &str) -> Response {
         .run_and_log(dirs, &repo);
     Command::git()
         .arg("commit")
+        .arg("--no-gpg-sign")
         .arg("-m")
         .arg(message)
         .run_and_log(dirs, &repo);
