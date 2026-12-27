@@ -1,4 +1,4 @@
-<img src="card.svg" alt="zip - snlx.net's notes app" style="width: 100%">
+![zip - snlx.net's notes app](card.svg)
 
 Status: project done, need to write description
 
