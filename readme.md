@@ -1,8 +1,6 @@
-![zip - snlx.net's notes app](card.svg)
+<img alt="zip - snlx.net's notes app" src="card.svg" style="width: 100%">
 
-Status: project done, need to write description
-
-Deadline: 2026-12-27
+Status: done. I may add syntax highlighting eventually, but it's good enough for me as is.
 
 ## Usage
 
@@ -13,6 +11,8 @@ To manually open a note, type its name into the filename field. Press enter to a
 The start date field dictates when the note is shown to you. When you press the `<-` or `->` buttons, the app cycles through the notes from oldest start date to newest up to today, ignoring the ones with their start date in the future. The 3 buttons at the bottom are for pushing the note to some later date (+1, +6 and +30 days).
 
 The top bar is for copying the notes to external repos. You enter the repo name (which gets saved), the commit message (which doesn't), press the rocket, it copies the file, stripping the repo name from the file name if it's in there, stages it, commits, and pushes. If the destination folder is not actually a repo, the git commands will fail, but the file will still be copied, so this can be used for syncthing and whatnot.
+
+To get a Typst preview, initialize a [dyno](https://github.com/snlxnet/dyno) project in the `zip` directory. I'll be updating dyno over time to make that workflow nicer.
 
 ## Installation & Autostart
 
@@ -34,20 +34,11 @@ The notes live in `/Users/<you>/zip` on MacOS, `/home/<you>/zip` on Linux and `%
 
 The repos directory is in `/Users/<you>/zip`, `/home/<you>/repos`, or `%userprofile%\repos`. If you want it somewhere else, symlink it.
 
-## Why?
+## Why / My workflow
 
-Why not Obsidian
-- it's is taking a while to launch on my phone
-- it feels bad (to me) when used to edit Typst files
+[fleeting notes](https://www.namtao.com/obsidian-the-good-parts/) have been replacing more and more parts of [my previous system](https://snlx.net/why-obsi) until projects became fleeting notes continuously delayed by a day. If a note is not fleeting I will simply never see it again.
 
-Why not Markor / Logseq / Folea
-- missing note repetition (I use the spaced repetition plugin in obsi)
+The mobile app for Obsidian takes a while to start up and load everything. The spaced repetition plugin is great on the desktop, but not on mobile as the delay buttons are missing. Writing Typst feels completely miserable, notepad would literally be better. I get it, the app wasn't designed for that...
 
-Why now
-- I've wanted to do this since [the why-obsi note](https://snlx.net/why-obsi),
-  but didn't have enough time to prioritize the project
-- I've figured out how I use Obsidian and it hasn't changed in half a year,
-  so missing the plugin system shouldn't be an issue
-
-
+So my current workflow is basically [PARA](https://fortelabs.com/blog/para/), but all notes are `#fleeting` (get shown to me every n days) and `#archive` is removed from the system (moved to other repos or fully deleted). For instance, this readme is no longer in the system.
 <!-- zip 2026-12-24 zip !-->
