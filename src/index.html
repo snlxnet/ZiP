@@ -149,7 +149,7 @@
       const name = $("filename").value
       const body = $("body").value
 
-      if (body.startsWith(last)) {
+      if (last !== "" && body.startsWith(last)) {
         _("POST", name, build(body.slice(last.length)))
       } else {
         _("PUT", name, build(body))
