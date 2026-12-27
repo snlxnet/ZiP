@@ -1,3 +1,5 @@
+#![windows_subsystem = "windows"]
+
 use crate::tray::try_tray;
 use std::{
     env,
@@ -247,7 +249,7 @@ fn append(vault: &Path, path: &str, added: &str) -> Response {
         .collect();
     let len = lines.len();
     if let Some(line) = lines.get_mut(len - 2) {
-        line.push_str(added)
+        line.push_str(added);
     }
     lines.pop();
 
