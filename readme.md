@@ -1,5 +1,7 @@
 <img alt="zip - snlx.net's notes app" src="card.svg" style="width: 100%">
 
+This project is [ai:0](https://0rwx.com).
+
 Status: done. I may add syntax highlighting eventually, but it's good enough for me as is.
 
 ## Usage
