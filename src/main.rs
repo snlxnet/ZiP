@@ -70,6 +70,9 @@ fn main() -> io::Result<()> {
     if fs::exists(&dirs.vault).is_ok_and(|v| !v) {
         fs::create_dir(&dirs.vault)?;
     }
+    if fs::exists(&dirs.repos).is_ok_and(|v| !v) {
+        fs::create_dir(&dirs.repos)?;
+    }
 
     let server = thread::spawn(move || -> io::Result<()> {
         let server = match tiny_http::Server::http("0.0.0.0:4444") {
