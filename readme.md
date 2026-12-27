@@ -16,9 +16,9 @@ To get a Typst preview, initialize a [dyno](https://github.com/snlxnet/dyno) pro
 
 ## Installation & Autostart
 
-MacOS: download the app, unzip it, go to System Settings ->  Login items & Extensions -> Add.
+Windows: [download the app](https://github.com/snlxnet/zip/releases/download/v0.1.0/zip.exe), start it and allow execution. Press `Win+R`, type `shell:startup` and hit enter. Move the downloaded app into the folder that opened.
 
-Windows: download the app, start it and allow execution. Press `Win+R`, type `shell:startup` and hit enter. Move the downloaded app into the folder that opened.
+MacOS: [download the app](https://github.com/snlxnet/zip/releases/download/v0.1.0/macos-app.zip), unzip it, go to System Settings ->  Login items & Extensions -> Add.
 
 NixOS: add the project flake to your inputs and use the default exported package.
 
