@@ -6,7 +6,6 @@ use std::{
     ffi::OsStr,
     fs::{self, File},
     io::{self, Cursor, Read},
-    os::unix::process::ExitStatusExt,
     path::{Path, PathBuf},
     process::Command,
     thread,
@@ -45,8 +44,8 @@ impl GitCmd for Command {
             "{} git add code {}",
             repo,
             match out {
-                Ok(e) => e.status.into_raw(),
-                Err(_) => 1,
+                Ok(e) => e.status.to_string(),
+                Err(_) => String::from("Exec failed"),
             }
         );
     }
