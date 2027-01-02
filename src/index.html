@@ -66,6 +66,8 @@
       border: none;
       outline: none;
       background: transparent;
+      color: transparent;
+      caret-color: #a8a5ff;
     }
 
     textarea:focus, input:focus, button:focus {
@@ -113,7 +115,7 @@
       width: 100%;
       max-width: 100%;
       pointer-events: none;
-      color: transparent;
+      color: #eee;
     }
     #syntax, #body {
       white-space: pre;
@@ -130,6 +132,26 @@
       stroke-width: 2px;
       stroke: inherit;
     }
+
+    /* The highlight tags (hl-) */
+    hl-h,
+    hl-a,
+    hl-em,
+    hl-typ,
+    hl-todo {
+      color: #a8a5ff;
+    }
+    hl-typ::before { content: '#' }
+    hl-args,
+    hl-done {
+      color: #74e7d5;
+    }
+    hl-args::before { content: '(' }
+    hl-args::after  { content: ')' }
+    hl-args::before,
+    hl-args::after {
+      color: #fff;
+    }
   </style>
 </head>
 <body>
@@ -142,8 +164,8 @@
   </form>
   <main id="scroller">
     <article id="scroller-in">
-      <textarea id="body" placeholder="body"></textarea>
       <pre id="syntax"></pre>
+      <textarea id="body" placeholder="body" spellcheck="false"></textarea>
     </article>
   </main>
 
@@ -185,7 +207,21 @@
     function syntax() {
       const body = $("body").value
 
-      $("syntax").textContent = body + "\n"
+      const syntax = body
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replace(/^([=#]+ .+)$/gm, "<hl-h>$1</hl-h>")
+        .replace(/(\!?\[.+\]\(.+\))/gm, "<hl-a>$1</hl-a>")
+        .replace(/(\*.+\*)/gm, "<hl-em>$1</hl-em>")
+        .replace(/\#(\S+?)\(([^\n]*)\)/gm, "<hl-typ>$1<hl-args>$2</hl-args></hl-typ>")
+        .replace(/\#(\S+)/gm, "<hl-typ>$1</hl-typ>")
+        .replace(/^(- \[ \])/gm, "<hl-todo>$1</hl-todo>")
+        .replace(/^(- \[x\])/gm, "<hl-done>$1</hl-done>")
+        + "\n"
+
+      console.log(syntax)
+
+      $("syntax").innerHTML = syntax
     }
 
     const DISABLE_TIMEOUT = false
@@ -226,7 +262,7 @@
       $("body").value = last = parse(body)
       syntax()
       $("body").setSelectionRange(-1, -1)
-      $("body").scrollTop = 99999
+      $("scroller").scrollTop = 99999
       $("body").focus()
     }
 
@@ -266,7 +302,7 @@
       $("body").value = parse(res)
       syntax()
       $("body").setSelectionRange(-1, -1)
-      $("body").scrollTop = 99999
+      $("scroller").scrollTop = 99999
     }
 
     function parse(res) {

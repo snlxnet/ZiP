@@ -98,6 +98,14 @@ So my current workflow is basically [PARA](https://fortelabs.com/blog/para/), bu
 - [-] add the date relative to today
 - [x] keyboard controls
 - [x] get rid of the move by month button
-- [/] heading & bold & it syntax highlighting
+- [x] syntax highlighting
 
+Typst things look like this: #figure(image("stuff"))
+and this: #if thing {
+  thing
+} else [
+  thing
+]
+
+wait what the heck
 <!-- zip 2026-12-24 zip !-->
