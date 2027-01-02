@@ -8,9 +8,9 @@ Status: done. I may add syntax highlighting eventually, but it's good enough for
 
 ![ui sections](ui.png)
 
-To manually open a note, type its name into the filename field. Press enter to attempt reading it or switch to the note body input and start typing to overwrite it.
+To manually open a note, type its name into the filename field (if the file exists, you can skip the extension). Press enter to open.
 
-The start date field dictates when the note is shown to you. When you press the `<-` or `->` buttons, the app cycles through the notes from oldest start date to newest up to today, ignoring the ones with their start date in the future. The 3 buttons at the bottom are for pushing the note to some later date (+1, +6 and +30 days).
+The start date field dictates when the note is shown to you. When you press the `←` or `→` buttons, the app cycles through the notes from oldest start date to newest up to today, ignoring the ones with their start date in the future. The 3 buttons at the bottom are for pushing the note to some later date (+1 and +6). Pressing `e` on any of the buttons will focus the editor, pressing `esc` on the editor will focus the `←` button.
 
 The top bar is for copying the notes to external repos. You enter the repo name (which gets saved), the commit message (which doesn't), press the rocket, it copies the file, stripping the repo name from the file name if it's in there, stages it, commits, and pushes. If the destination folder is not actually a repo, the git commands will fail, but the file will still be copied, so this can be used for syncthing and whatnot.
 
@@ -20,7 +20,7 @@ To get a Typst preview, initialize a [dyno](https://github.com/snlxnet/dyno) pro
 
 Windows: [download the app](https://github.com/snlxnet/zip/releases/download/v0.1.0/zip.exe), start it and allow execution. Press `Win+R`, type `shell:startup` and hit enter. Move the downloaded app into the folder that opened.
 
-MacOS: [download the app](https://github.com/snlxnet/zip/releases/download/v0.1.0/macos-app.zip), unzip it, go to System Settings ->  Login items & Extensions -> Add.
+MacOS: [download the app](https://github.com/snlxnet/zip/releases/download/v0.1.0/macos-app.zip), unzip it, go to System Settings → Login items & Extensions → Add.
 
 NixOS: add the project flake to your inputs and use the default exported package.
 
@@ -48,7 +48,7 @@ So my current workflow is basically [PARA](https://fortelabs.com/blog/para/), bu
 
 - [x] a delete button please for this app
 - [x] autoappend file extension when searching
-- [ ] add the date relative to today
-- [ ] esc to unfocus the editor
+- [-] add the date relative to today
+- [x] keyboard controls
 - [ ] get rid of the move by month button
 <!-- zip 2026-12-24 zip !-->
