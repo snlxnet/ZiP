@@ -20,7 +20,7 @@ through the notes from oldest start date to newest
 up to today, ignoring the ones with their start date
 in the future. The 3 buttons at the bottom
 are for pushing the note
-to some later date (+1 and +6).
+to some later date (+1 and +6 days).
 Pressing `e` on any of the buttons
 will focus the editor,
 pressing `esc` on the editor will focus the `←` button.
@@ -85,27 +85,24 @@ If you want it somewhere else, symlink it.
 
 ## Why / My workflow
 
-[fleeting notes](https://www.namtao.com/obsidian-the-good-parts/) have been replacing more and more parts of [my previous system](https://snlx.net/why-obsi) until projects became fleeting notes continuously delayed by a day. If a note is not fleeting I will simply never see it again.
+[fleeting notes](https://www.namtao.com/obsidian-the-good-parts/)
+have been replacing more and more parts of
+[my previous system](https://snlx.net/why-obsi)
+until projects became `#fleeting` notes continuously delayed by a day.
+If a note is not fleeting I will simply never see it again.
 
-The mobile app for Obsidian takes a while to start up and load everything. The spaced repetition plugin is great on the desktop, but not on mobile as the delay buttons are missing. Writing Typst feels completely miserable, notepad would literally be better. I get it, the app wasn't designed for that...
+The mobile app for Obsidian takes ages to start up.
+The spaced repetition plugin is great on the desktop,
+but not on mobile as the delay buttons are missing.
+Writing Typst feels completely miserable,
+notepad would literally be better.
+I get it, the app wasn't designed for that...
 
-So my current workflow is basically [PARA](https://fortelabs.com/blog/para/), but all notes are `#fleeting` (get shown to me every n days) and `#archive` is removed from the system (moved to other repos or fully deleted). For instance, this readme is no longer in the system.
+So my current workflow is basically
+[PARA](https://fortelabs.com/blog/para/),
+but all notes are `#fleeting` (get shown to me every n days)
+and `#archive` is removed from the system
+(moved to other repos or fully deleted).
+For instance, this readme is no longer in the system.
 
-## The update
-
-- [x] a delete button please for this app
-- [x] autoappend file extension when searching
-- [-] add the date relative to today
-- [x] keyboard controls
-- [x] get rid of the move by month button
-- [x] syntax highlighting
-
-Typst things look like this: #figure(image("stuff"))
-and this: #if thing {
-  thing
-} else [
-  thing
-]
-
-wait what the heck
 <!-- zip 2026-12-24 zip !-->

@@ -215,10 +215,10 @@
         .replaceAll("<", "&lt;")
         .replaceAll(">", "&gt;")
         .replace(/^([=#]+ )(.+)$/gm, "<hl-h><span>$1</span>$2</hl-h>")
-        .replace(/(\!?\[.+\]\(.+\))/gm, "<hl-a>$1</hl-a>")
-        .replace(/(\*.+\*)/gm, "<hl-em>$1</hl-em>")
+        .replace(/(\!?\[.+?\]\(.+?\))/gm, "<hl-a>$1</hl-a>")
+        .replace(/(\*.+?\S\*)/gm, "<hl-em>$1</hl-em>")
         .replace(/\#(\S+?)\(([^\n]*)\)/gm, "<hl-typ>$1<hl-args>$2</hl-args></hl-typ>")
-        .replace(/\#(\S+)/gm, "<hl-typ>$1</hl-typ>")
+        .replace(/\#([^, `]+)/gm, "<hl-typ>$1</hl-typ>")
         .replace(/^(- \[ \])/gm, "<hl-todo>$1</hl-todo>")
         .replace(/^(- \[x\])/gm, "<hl-done>$1</hl-done>")
         + "\n"
