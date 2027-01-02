@@ -43,4 +43,12 @@ The repos directory is in `/Users/<you>/zip`, `/home/<you>/repos`, or `%userprof
 The mobile app for Obsidian takes a while to start up and load everything. The spaced repetition plugin is great on the desktop, but not on mobile as the delay buttons are missing. Writing Typst feels completely miserable, notepad would literally be better. I get it, the app wasn't designed for that...
 
 So my current workflow is basically [PARA](https://fortelabs.com/blog/para/), but all notes are `#fleeting` (get shown to me every n days) and `#archive` is removed from the system (moved to other repos or fully deleted). For instance, this readme is no longer in the system.
+
+## The update
+
+- [ ] A delete button please for this app
+- [ ] autoappend .typ on the frontend if not typed
+- [ ] add the date relative to today
+- [ ] esc to unfocus the editor
+- [ ] get rid of the move by month button
 <!-- zip 2026-12-24 zip !-->
