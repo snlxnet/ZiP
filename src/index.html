@@ -11,6 +11,9 @@
     * {
       box-sizing: border-box;
       resize: none;
+      font-family: monospace;
+      font-size: inherit;
+      margin: 0;
     }
 
     html, body {
@@ -33,7 +36,7 @@
     }
 
     body:has(textarea:focus) {
-      textarea {
+      #scroller {
         height: calc(100dvh - 4em);
         transform: translateY(-2em);
       }
@@ -50,15 +53,19 @@
       }
     }
 
-    button, input, textarea {
-      font-family: monospace;
-      font-size: inherit;
+    button, input, #scroller {
       background: #2e2d39;
       border: 2px solid #000000;
       padding: 1em;
       border-radius: 0.6em;
       outline: none;
       stroke: #ccc;
+    }
+    textarea {
+      padding: 0;
+      border: none;
+      outline: none;
+      background: transparent;
     }
 
     textarea:focus, input:focus, button:focus {
@@ -81,8 +88,36 @@
       display: flex;
       gap: 0.4em;
     }
-    textarea, #commit {
+    #scroller, #commit {
       transition: 0.3s;
+    }
+
+    textarea {
+      margin: 0;
+      overflow: visible;
+      min-height: 100%;
+      height: 100%;
+    }
+    #scroller {
+      overflow: auto;
+      scrollbar-color: #a8a5ff transparent;
+      padding: 0;
+    }
+    #scroller-in {
+      display: grid;
+      min-height: 100%;
+      padding: 0.6em;
+    }
+    #syntax {
+      margin: 0;
+      width: 100%;
+      max-width: 100%;
+      pointer-events: none;
+      color: transparent;
+    }
+    #syntax, #body {
+      white-space: pre;
+      grid-area: 1 / 1;
     }
 
     input:not(#repo), .days button {
@@ -105,7 +140,12 @@
       <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-rocket preview-icon"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09"/><path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05"/></svg>
     </button>
   </form>
-  <textarea id="body" placeholder="body"></textarea>
+  <main id="scroller">
+    <article id="scroller-in">
+      <textarea id="body" placeholder="body"></textarea>
+      <pre id="syntax"></pre>
+    </article>
+  </main>
 
   <!-- Creation & jumping -->
   <form id="fileopen">
@@ -142,10 +182,17 @@
     $ = (id) => document.getElementById(id)
     _ = (method, url, body) => fetch(url, { method, body }).then(res => res.text())
 
+    function syntax() {
+      const body = $("body").value
+
+      $("syntax").textContent = body + "\n"
+    }
+
     const DISABLE_TIMEOUT = false
     let timeout = 0
     let last = ""
     $("body").oninput = async (arg) => {
+      syntax()
       clearTimeout(timeout)
       if (arg !== DISABLE_TIMEOUT) {
         await new Promise(done => timeout = setTimeout(done, 2000))
@@ -177,6 +224,7 @@
       const name = $("filename").value
       const body = await _("GET", name)
       $("body").value = last = parse(body)
+      syntax()
       $("body").setSelectionRange(-1, -1)
       $("body").scrollTop = 99999
       $("body").focus()
@@ -216,6 +264,7 @@
     async function nav(dir) {
       const res = await _("GET", dir + "?" + $("filename").value)
       $("body").value = parse(res)
+      syntax()
       $("body").setSelectionRange(-1, -1)
       $("body").scrollTop = 99999
     }
