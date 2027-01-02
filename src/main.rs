@@ -102,6 +102,7 @@ fn main() -> io::Result<()> {
                 (Method::Get, "/prev") => find_prev(&dirs.vault, &params),
                 (Method::Post, "/git") => handle_git(&dirs, &params, &body),
                 (Method::Get, path) => read(&dirs.vault, path),
+                (Method::Delete, path) => delete(&dirs.vault, path),
                 (Method::Put, path) => write(&dirs.vault, path, &body),
                 (Method::Post, path) => append(&dirs.vault, path, &body),
                 _ => Response::from_string("Unsupported operation").with_status_code(400),
@@ -234,6 +235,14 @@ fn read(vault: &Path, path: &str) -> Response {
 fn write(vault: &Path, path: &str, body: &str) -> Response {
     let path = Path::new(vault).join(&path[1..]);
     match fs::write(path, body) {
+        Ok(()) => Response::from_string("OK"),
+        Err(e) => Response::from_string(e.to_string()).with_status_code(500),
+    }
+}
+
+fn delete(vault: &Path, path: &str) -> Response {
+    let path = Path::new(vault).join(&path[1..]);
+    match fs::remove_file(path) {
         Ok(()) => Response::from_string("OK"),
         Err(e) => Response::from_string(e.to_string()).with_status_code(500),
     }

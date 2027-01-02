@@ -46,7 +46,7 @@ So my current workflow is basically [PARA](https://fortelabs.com/blog/para/), bu
 
 ## The update
 
-- [ ] A delete button please for this app
+- [x] A delete button please for this app
 - [ ] autoappend .typ on the frontend if not typed
 - [ ] add the date relative to today
 - [ ] esc to unfocus the editor
