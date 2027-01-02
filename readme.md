@@ -2,7 +2,7 @@
 
 This project is [ai:0](https://0rwx.com).
 
-Status: updating
+Status: completed
 
 ## Usage
 
@@ -105,4 +105,4 @@ and `#archive` is removed from the system
 (moved to other repos or fully deleted).
 For instance, this readme is no longer in the system.
 
-<!-- zip 2026-12-24 zip !-->
+<!-- zip 2027-01-02 zip !-->
