@@ -1,2 +1,0 @@
-so there are two ways to go about the syntax highlighting thing: contenteditable or overlay. I've spent the last pomo beating my head against the wall with the first, so now I'll do the other one.
-<!-- zip 2027-01-02 zip !-->

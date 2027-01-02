@@ -134,7 +134,11 @@
     }
 
     /* The highlight tags (hl-) */
-    hl-h,
+    hl-h span * {
+      text-decoration: underline;
+      text-decoration-color: #a8a5ff;
+    }
+    hl-h span,
     hl-a,
     hl-em,
     hl-typ,
@@ -210,7 +214,7 @@
       const syntax = body
         .replaceAll("<", "&lt;")
         .replaceAll(">", "&gt;")
-        .replace(/^([=#]+ .+)$/gm, "<hl-h>$1</hl-h>")
+        .replace(/^([=#]+ )(.+)$/gm, "<hl-h><span>$1</span>$2</hl-h>")
         .replace(/(\!?\[.+\]\(.+\))/gm, "<hl-a>$1</hl-a>")
         .replace(/(\*.+\*)/gm, "<hl-em>$1</hl-em>")
         .replace(/\#(\S+?)\(([^\n]*)\)/gm, "<hl-typ>$1<hl-args>$2</hl-args></hl-typ>")
