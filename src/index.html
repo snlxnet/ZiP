@@ -199,12 +199,14 @@
 
     async function nav(dir) {
       const res = await _("GET", dir + "?" + $("filename").value)
-      const linebreak = res.indexOf("\n")
-      $("filename").value = res.slice(0, linebreak)
-      $("body").value = parse(res.slice(linebreak + 1))
+      $("body").value = parse(res)
     }
 
-    function parse(body) {
+    function parse(res) {
+      const linebreak = res.indexOf("\n")
+      $("filename").value = res.slice(0, linebreak)
+      const body = res.slice(linebreak + 1)
+
       const lines = body.split("\n")
       const meta = lines.at(-1).slice(5, -5)
 

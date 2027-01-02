@@ -218,17 +218,38 @@ fn handle_git(dirs: &AppData, params: &str, message: &str) -> Response {
 }
 
 fn read(vault: &Path, path: &str) -> Response {
-    let path = Path::new(vault).join(&path[1..]);
-    match File::open(&path) {
-        Ok(mut file) => {
-            let mut buf = Vec::new();
-            match file.read_to_end(&mut buf) {
-                Ok(_) => Response::from_data(buf)
-                    .hopefully_add_header("Content-Type", get_content_type(&path)),
-                Err(e) => Response::from_string(e.to_string()).with_status_code(500),
+    let name = &path[1..];
+    let path = Path::new(vault).join(name);
+
+    fn try_read(name: &str, path: &PathBuf, ext: &str) -> Option<Response> {
+        match File::open(&path.with_extension(ext)) {
+            Ok(mut file) => {
+                let mut buf = if ext.is_empty() {
+                    format!("{name}\n")
+                } else {
+                    format!("{name}.{ext}\n")
+                };
+                match file.read_to_string(&mut buf) {
+                    Ok(_) => Some(
+                        Response::from_data(buf)
+                            .hopefully_add_header("Content-Type", get_content_type(&path)),
+                    ),
+                    Err(_) => None,
+                }
             }
+            Err(_) => None,
         }
-        Err(e) => Response::from_string(e.to_string()).with_status_code(404),
+    }
+
+    match try_read(name, &path, "") {
+        Some(res) => res,
+        None => match try_read(name, &path, "typ") {
+            Some(res) => res,
+            None => match try_read(name, &path, "md") {
+                Some(res) => res,
+                None => Response::from_string(format!("{name}\n")),
+            },
+        },
     }
 }
 
